@@ -37,7 +37,7 @@
   function mobilNavigation() {
     const nav = $("#mnav"), P = [["", "Tracken", "clock"], ["ueben", "Üben", "bolt"], ["dashboard", "Dashboard", "chart"], ["allgemein", "Allgemein", "cap"]].filter(([v]) => v !== "allgemein" || U.views.allgemein);
     const malen = () => {
-      const v = location.hash.replace(/^#\/?/, "").split("/"), akt = v[0] === "f" ? (v[2] === "rechnen" ? "ueben" : v[2] === "lernstand" ? "dashboard" : "-") : v[0] === "fokus" ? "" : v[0];
+      const v = location.hash.replace(/^#\/?/, "").split("/"), akt = v[0] === "f" ? (v[2] === "rechnen" ? "ueben" : v[2] === "lernstand" || v[2] === "klausur" ? "dashboard" : "-") : v[0] === "fokus" ? "" : v[0];
       nav.innerHTML = P.map(([h, t, i]) => `<a href="#/${h}" class="${akt === h ? "active" : ""}">${U.icon(i, 21)}<span>${t}</span></a>`).join("") + `<button type="button" id="mmehr" aria-expanded="false">${U.icon("list", 21)}<span>Mehr</span></button>`;
       document.body.classList.remove("mauf");
     };

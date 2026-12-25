@@ -17,6 +17,15 @@
   body.web.mauf nav.side { display: flex; position: fixed; inset: 0 0 var(--mnav) 0; z-index: 65; height: auto; overflow-y: auto; }
   body.web.mauf nav.side li.sub { display: list-item; }
   nav.side li > a { min-height: 44px; }
+    body.web.mauf nav.side { padding: calc(8px + env(safe-area-inset-top)) 12px 12px; gap: 0; overscroll-behavior: contain; }
+  body.web.mauf nav.side > .brand, body.web.mauf nav.side > .nextexam { display: none; }
+  body.web.mauf nav.side .gnav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 6px; }
+  body.web.mauf nav.side .gnav > li:not(.sub) { grid-column: 1 / -1; }
+  body.web.mauf nav.side li > a { box-sizing: border-box; min-height: 42px; padding-block: 4px; margin: 0; }
+  body.web.mauf nav.side .gnav li.sub > a { padding-left: 14px; line-height: 1.25; }
+  body.web.mauf nav.side .grp { margin-top: 10px; }
+  body.web.mauf .mnav a.active { color: var(--muted); }
+  body.web nav.side .sync .sbtns > * { margin: 0; }
 
     body.web input, body.web select, body.web textarea { font-size: 16px !important; }
   body.web .btn { min-height: 44px; }

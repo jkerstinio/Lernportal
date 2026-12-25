@@ -38,9 +38,9 @@
   }
   const fachKurz = b => ((U.webcfg || {}).kurz || {})[b.modul] || shortName(b.name);
   function lernstandNav(fs) {
-    return fs.map(b => { const pl = U.plugins[b.id]; if (!pl || !pl.lernstand) return "";
-      const act = cur.fach === b.id && cur.parts[0] === "lernstand";
-      return `<li class="sub"><a href="${pl.lernstand.href}" class="${act ? "active" : ""}"><span>${esc(pl.lernstand.label)}</span></a></li>`; }).join("");
+    return ["lernstand", "klausur"].map(feld => fs.map(b => { const pl = U.plugins[b.id]; if (!pl || !pl[feld]) return "";
+      const act = cur.fach === b.id && cur.parts[0] === feld;
+      return `<li class="sub"><a href="${pl[feld].href}" class="${act ? "active" : ""}"><span>${esc(pl[feld].label)}</span></a></li>`; }).join("")).join("");
   }
   function uebenNav(fs) {
     return fs.map(b => { const pl = U.plugins[b.id]; if (!pl || !pl.ueben) return "";
@@ -52,7 +52,7 @@
     let h = `<a class="brand" href="#/"><span class="logo">${esc(U.name()[0])}</span><span class="bwords"><span class="bt">${esc(U.name())}</span><span class="bs">${esc(C.semLabel(sem))}</span></span></a>
       <ul class="gnav">${NAV.filter(([v]) => v !== "allgemein" || U.views.allgemein).map(([v, t, ic]) => `<li><a href="#/${v}" class="${!cur.fach && cur.view === v ? "active" : ""}">${U.icon(ic)}<span>${t}</span></a></li>` + (v === "dashboard" ? lernstandNav(fs) : v === "ueben" ? uebenNav(fs) : "")).join("")}</ul>
       <div class="grp">Fächer</div><ul class="fachnav">`;
-    fs.forEach(b => { h += fachItem(b, cur.fach === b.id && cur.parts[0] !== "lernstand" && cur.parts[0] !== "rechnen"); });
+    fs.forEach(b => { h += fachItem(b, cur.fach === b.id && !["lernstand", "klausur", "rechnen"].includes(cur.parts[0])); });
     if (!fs.length) h += `<li class="meta empty-note">Keine Belegung in diesem Semester. Unter „Studium“ anlegen.</li>`;
     if (cur.fach && !fs.some(b => b.id === cur.fach)) { const b = C.belegung(cur.fach); if (b) h += `<li class="grp">${esc(C.semLabel(b.semester))}</li>` + fachItem(b, true); }
     h += `</ul>`;
