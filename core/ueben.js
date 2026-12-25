@@ -403,7 +403,7 @@
       const weakRows = weak.slice(0, 10).map(w => `<tr class="klick" data-start="${esc(w.d.id)}" tabindex="0" title="Diesen Typ gezielt üben"><td class="c">${w.d.lektion}</td><td>${esc(w.d.titel)}</td><td class="c">${w.h.length}</td><td class="c q-${qcls(w.fehler)}">${Math.round(100 * (1 - w.fehler))} %</td><td class="c">${w.med ? mmss(w.med * 1000) : "–"}</td><td class="c">${w.s.ivl ? tageText(w.s.ivl) : "lernt"}</td><td class="c">${esc(ctl.info(w.d).label)}</td></tr>`).join("");
       const any = allDays().some(d => dayRec(d).n > 0);
       const now0 = clock.now(), P = types().filter(d => d.lektion <= fokus());
-      const KL = [["Neu (nie geübt)", "var(--line)"], ["Lernt (zuletzt falsch)", "#c4b5fd"], ["Jung (< 21 Tage)", "#8b5cf6"], ["Sitzt (ab 21 Tagen)", "#4c1d95"]];   // Violett-Verlauf: eigene Farben, nicht die von Neu/Wieder/Fällig
+      const KL = [["Neu (nie geübt)", "var(--line)"], ["Lernt (unter 1 Tag)", "#c4b5fd"], ["Jung (< 21 Tage)", "#8b5cf6"], ["Sitzt (ab 21 Tagen)", "#4c1d95"]];   // Violett-Verlauf: eigene Farben, nicht die von Neu/Wieder/Fällig
       const cnt = L => { const c = [0, 0, 0, 0]; L.forEach(d => { c[ctl.klasse(d)]++; }); return c; };
       const bar = c => { const n = c.reduce((a, b) => a + b, 0) || 1; return `<div style="display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--line)">${c.map((v, i) => v ? `<i style="width:${100 * v / n}%;background:${KL[i][1]}" title="${KL[i][0]}: ${v}"></i>` : "").join("")}</div>`; };
       const lekN = Array.from(new Set(P.map(d => d.lektion))).sort((a, b) => a - b);
@@ -412,7 +412,7 @@
         ${CH.legend(KL.map((k, i) => ({ name: k[0] + ": " + gesamt[i], color: k[1] })))}
         <div style="margin:8px 0 14px">${bar(gesamt)}</div>
         ${lekN.map(n => { const L = P.filter(d => d.lektion === n); return `<div style="display:grid;grid-template-columns:90px 1fr 120px;gap:12px;align-items:center;margin:6px 0"><span class="meta">Lektion ${n}</span>${bar(cnt(L))}<span class="meta">${cnt(L)[3]} von ${L.length} sitzen</span></div>`; }).join("")}
-        <p class="meta">Ein Typ „sitzt“, wenn sein Abstand mindestens 21 Tage beträgt, genau wie eine reife Karte in Anki. Immer richtig heißt: etwa an Tag 0, 1, 4 und 12, danach oder beim nächsten Mal sitzt er.</p></div>`;
+        <p class="meta">Ein Typ „sitzt“, wenn sein Abstand mindestens 21 Tage beträgt, genau wie eine reife Karte in Anki. Immer richtig heißt: etwa an Tag 0, 1, 4, 12 und 32, dann sitzt er.</p></div>`;
       const d0 = dayStart(now0), prog = Array.from({ length: 7 }, (_, i) => ({ label: i === 0 ? "heute" : i === 1 ? "morgen" : dm(C.addDays(t, i)), tipTitle: i === 0 ? "heute (mit Überfälligem)" : C.fmtDay(C.addDays(t, i)),
         parts: [{ name: "Typen fällig", color: "var(--series-3)", v: P.filter(d => { const s = state(d); return s && (i === 0 ? s.due < d0 + 864e5 : s.due >= d0 + i * 864e5 && s.due < d0 + (i + 1) * 864e5); }).length }] }));
       const progHtml = `<div class="rcard"><h3>Was kommt in den nächsten 7 Tagen?<span class="cnt">fällige Aufgabentypen (+ ${gesamt[0]} neue)</span></h3><div class="chart">${CH.stacked(prog, 760, 180, "Typen", v => String(Math.round(v)))}</div></div>`;

@@ -63,7 +63,22 @@
   body.web .rt-btns { flex: 1; flex-wrap: nowrap; }
   body.web .rt-btns .btn { flex: 1 1 0; padding: 8px 6px; font-size: 0.92rem; min-width: 0; white-space: normal; line-height: 1.2; }
   body.web .rt-head { flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-  body.web .rt-q table, body.web .rt-a table { display: block; overflow-x: auto; max-width: 100%; }
+  body.web .rt table { display: block; overflow-x: auto; max-width: 100%; }
   body.web .rt-body.split, body.web .rt-body { grid-template-columns: minmax(0, 1fr); }
   body.web .rt-body { overflow-wrap: anywhere; }
+
+    body.web .uebenpage, body.web .umain, body.web .uchooser, body.web #rtask, body.web .rt, body.web .rt > *, body.web .rt-body > * { min-width: 0; max-width: 100%; box-sizing: border-box; }
+  body.web .umain { grid-template-columns: minmax(0, 1fr); }
+  body.web .rt-meta { flex-wrap: wrap; min-width: 0; max-width: 100%; white-space: normal; gap: 6px 10px; }
+  body.web .rt-title { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+  body.web .uchooser label { display: block; max-width: 100%; }
+  body.web .uebenpage select { max-width: 100%; min-width: 0; text-overflow: ellipsis; }
+  body.web .uebenpage input[type=text], body.web .uebenpage textarea { max-width: 100%; box-sizing: border-box; }
+  body.web .rt-a, body.web .rt-l, body.web #rres { grid-template-columns: minmax(0, 1fr); min-width: 0; max-width: 100%; }
+  body.web .rt-body > * > *, body.web .rt .lueck, body.web #rres > * { min-width: 0; max-width: 100%; box-sizing: border-box; }
+  body.web .rt .lueck { overflow-wrap: anywhere; }
+  body.web .rt .lueck select.lsel { max-width: 100%; box-sizing: border-box; margin-inline: 0; white-space: normal; height: auto; line-height: 1.35; padding-block: 7px; }
+  body.web .rt .lueck svg, body.web #rres svg { max-width: 100%; height: auto; }
+  body.web .rt pre { overflow-x: auto; max-width: 100%; }
+  body.web .uflagpop { position: fixed; inset: auto 12px calc(var(--mnav) + 12px) 12px; width: auto; }
 }
