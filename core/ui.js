@@ -46,7 +46,7 @@
   const lesbar = () => {
     if (!document.body.classList.contains("web") || !matchMedia("(max-width: 860px)").matches) return;
     document.querySelectorAll("#rtask svg[viewBox]:not([data-breit])").forEach(s => {
-      s.dataset.breit = "1"; if (s.closest("button, .am, .am-wrap, [contenteditable]") || s.querySelector("[data-s]")) return;
+      s.dataset.breit = "1"; if (s.closest("button, .am-editor, .am, .am-wrap, [contenteditable]") || s.querySelector("[data-s]")) return;
       const w = s.viewBox.baseVal.width, da = s.getBoundingClientRect().width;
       if (!da || da >= w * 0.75) return;
       const d = document.createElement("div"); d.className = "svgroll"; s.before(d); d.append(s); s.style.minWidth = Math.round(w * 0.75) + "px";

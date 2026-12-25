@@ -115,7 +115,7 @@
     else if (v === "" || v === "fokus") { cur.view = ""; out = U.views.fokus(); }   // Startseite = Tracken
     else { cur.view = U.views[v] ? v : ""; out = (U.views[v] || U.views.fokus)(parts.slice(1)); }
     main.dataset.view = cur.fach ? "fach-" + (cur.parts[0] || "uebersicht") : (cur.view || "heute");
-    main.innerHTML = (U.fokus && !/class="uebenpage[" ]/.test(out.html) ? U.fokus.barHtml() : "") + out.html;   // Tracker-Leiste oben auf jeder Seite (nicht beim Üben)
+    main.innerHTML = (U.fokus && !/class="uebenpage ufokus/.test(out.html) ? U.fokus.barHtml() : "") + out.html;   // Tracker-Leiste oben auf jeder Seite (nicht beim Üben)
     renderSide();
     if (out.wire) out.wire();
     wireSpy();

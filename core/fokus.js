@@ -303,7 +303,7 @@
       (l.some(s => s.kal) ? `<p class="meta" style="padding:0 20px">† aus dem Kalender (Anki, Lerntagebuch, Zeit ohne Uhrzeit). Ändern im Kalender, beim nächsten Übertrag erscheint es hier.</p>` : "");
     return `<section class="panel flat"><div class="ph"><h3>Sitzungen</h3><span class="ql-day"><button class="ib" type="button" data-ql-tag="-1" aria-label="Tag zurück">‹</button><b>${tag === heute ? "Heute" : C.fmtDay(tag)}</b><button class="ib" type="button" data-ql-tag="1" aria-label="Tag vor" ${tag >= heute ? "disabled" : ""}>›</button></span></div>
       <div class="ql-sum"><span><b>${minTxt(a.netto)}</b> gelernt</span>${a.pN ? `<span>${a.pN} Pause${a.pN === 1 ? "" : "n"} (${kurz(a.pMs)})</span>` : ""}${a.uN ? `<span>${a.uN}× nicht mitgezählt (${kurz(a.uMs)})</span>` : ""}</div>
-      ${rows ? `<table class="tbl"><tr><th>Zeit</th><th>Was</th><th>Fach</th><th class="r">Dauer</th><th></th></tr>${rows}</table>${imp}` : `<p class="meta" style="padding:0 20px 8px">Noch nichts getrackt.</p>`}
+      ${rows ? `<table class="tbl ql-tab"><tr><th>Zeit</th><th>Was</th><th>Fach</th><th class="r">Dauer</th><th></th></tr>${rows}</table>${imp}` : `<p class="meta" style="padding:0 20px 8px">Noch nichts getrackt.</p>`}
       <details class="ql-man"><summary>Eintrag nachtragen</summary><form id="qlMan" class="ql-add">
         <input type="text" id="qlmW" placeholder="Was hast du gemacht?" required maxlength="120"><select id="qlmF" aria-label="Fach">${fachOptionen(LS.get("uni:fokus:fach") || "")}</select>
         <label>von <input type="time" id="qlmV" required></label><label>bis <input type="time" id="qlmB" required></label><button class="btn" type="submit">Nachtragen</button></form></details></section>`;

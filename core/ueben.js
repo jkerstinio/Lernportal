@@ -384,6 +384,18 @@
     };
     ctl.klasse = d => { const s = state(d); return !s ? 0 : s.ivl < 1 ? 1 : s.ivl < REIF ? 2 : 3; };
     ctl.sicherheit = d => { const s = state(d); return s ? 0.25 + 0.75 * Math.min(1, s.ivl / REIF) : 0; };
+    const finger = () => matchMedia("(pointer: coarse)").matches, schmal = () => matchMedia("(max-width: 860px)").matches;
+    const hin = el => window.scrollTo({ top: Math.max(0, window.scrollY + el.getBoundingClientRect().top - 12), behavior: "smooth" });
+    ctl.fokusFeld = el => { if (el && !finger()) el.focus({ preventScroll: true }); };
+    ctl.felder = root => {
+      root.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]), textarea').forEach(x => { x.setAttribute("autocapitalize", "none"); x.setAttribute("autocorrect", "off"); x.spellcheck = false; });
+      if (schmal() && root.getBoundingClientRect().top < 0) hin(root);
+    };
+    ctl.zeigeErgebnis = () => {
+      const el = document.getElementById("rres"); if (!el || !el.firstElementChild || !schmal()) return;
+      if (finger() && document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) document.activeElement.blur();
+      const r = el.getBoundingClientRect(); if (r.top < 0 || Math.min(r.bottom, r.top + 160) > innerHeight - 130) hin(el);
+    };
     ctl.art = function (d) {
       const s = state(d); if (!s) return "neu";
       if (s.due > clock.now()) return "wdh";
@@ -419,7 +431,7 @@
       return `<section class="uanalyse" id="uanalyse"><h2>Auswertung</h2>
         ${any ? "" : `<p class="meta">Noch keine Daten. Nach den ersten Aufgaben erscheint hier dein Verlauf.</p>`}
         ${festHtml}${ankiFest()}
-        <div class="rcard uhakt"><h3>Wo es hakt</h3>${weak.length ? `<table class="tbl"><tr><th class="c">Lektion</th><th>Aufgabentyp</th><th class="c">Versuche</th><th class="c">Richtig (zuletzt)</th><th class="c">Ø Zeit</th><th class="c">Abstand</th><th class="c">Wieder</th></tr>${weakRows}</table>
+        <div class="rcard uhakt"><h3>Wo es hakt</h3>${weak.length ? `<table class="tbl uhtab"><tr><th class="c">Lektion</th><th>Aufgabentyp</th><th class="c">Versuche</th><th class="c">Richtig (zuletzt)</th><th class="c">Ø Zeit</th><th class="c">Abstand</th><th class="c">Wieder</th></tr>${weakRows}</table>
           <p class="meta">Typen mit vielen Fehlern, kurzem Abstand oder auffällig langer Zeit (letzte 10 Versuche). Sie kommen im Modus „Geführt“ häufiger. Klick auf eine Zeile übt den Typ.</p>` : `<p class="meta">Noch nichts auffällig oder zu wenige Versuche. Ab 2 Versuchen je Typ wird ausgewertet.</p>`}</div>
         ${progHtml}
         <div class="rcard"><h3>Übungszeit pro Tag (14 Tage)</h3><div class="chart">${CH.stacked(colsM, 760, 200, "Min", v => C.num(v, 1))}</div></div>
