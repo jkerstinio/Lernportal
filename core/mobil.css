@@ -77,8 +77,17 @@
   body.web .rt-a, body.web .rt-l, body.web #rres { grid-template-columns: minmax(0, 1fr); min-width: 0; max-width: 100%; }
   body.web .rt-body > * > *, body.web .rt .lueck, body.web #rres > * { min-width: 0; max-width: 100%; box-sizing: border-box; }
   body.web .rt .lueck { overflow-wrap: anywhere; }
-  body.web .rt .lueck select.lsel { max-width: 100%; box-sizing: border-box; margin-inline: 0; white-space: normal; height: auto; line-height: 1.35; padding-block: 7px; }
+  body.web .rt .lueck select.lsel { max-width: 100%; box-sizing: border-box; margin-inline: 0; }
+  body.web .rt .lvoll { display: block; margin: 2px 0 8px; font-size: 0.92rem; line-height: 1.45; color: var(--muted); }
+  body.web .rt .lueck table :is(td, th) { padding: 4px 2px; white-space: normal; overflow-wrap: normal; letter-spacing: 0; }
+  body.web .rt .lueck table select.lsel { padding: 3px 0 3px 4px; }
   body.web .rt .lueck svg, body.web #rres svg { max-width: 100%; height: auto; }
   body.web .rt pre { overflow-x: auto; max-width: 100%; }
+  body.web .rt table:not(.tftab) { font-size: 0.9rem; }
+  body.web .rt table:not(.tftab):not(.cyktab) :is(td, th) { padding: 6px 7px; }
+  body.web .rt table.cyktab { border-spacing: 2px; }
+  body.web .rt table.cyktab td, body.web .rt table.cyktab input.cykin { min-width: 56px; }
+  body.web .rt table.cyktab th { padding: 4px 3px; }
+  body.web .svgroll { overflow-x: auto; max-width: 100%; }
   body.web .uflagpop { position: fixed; inset: auto 12px calc(var(--mnav) + 12px) 12px; width: auto; }
 }

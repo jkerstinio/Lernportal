@@ -43,4 +43,22 @@
     const s = size || 72, r = (s - 10) / 2, c = 2 * Math.PI * r, v = Math.max(0, Math.min(100, pct));
     return `<div class="ring" style="width:${s}px;height:${s}px"><svg viewBox="0 0 ${s} ${s}" width="${s}" height="${s}" role="img" aria-label="${esc(label || "")}"><circle cx="${s / 2}" cy="${s / 2}" r="${r}" class="rg-bg"/><circle cx="${s / 2}" cy="${s / 2}" r="${r}" class="rg-fg" stroke-dasharray="${(c * v / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 ${s / 2} ${s / 2})"/></svg><span>${Math.round(v)}<small>%</small></span></div>`;
   };
+  const lesbar = () => {
+    if (!document.body.classList.contains("web") || !matchMedia("(max-width: 860px)").matches) return;
+    document.querySelectorAll("#rtask svg[viewBox]:not([data-breit])").forEach(s => {
+      s.dataset.breit = "1"; if (s.closest("button, .am, .am-wrap, [contenteditable]") || s.querySelector("[data-s]")) return;
+      const w = s.viewBox.baseVal.width, da = s.getBoundingClientRect().width;
+      if (!da || da >= w * 0.75) return;
+      const d = document.createElement("div"); d.className = "svgroll"; s.before(d); d.append(s); s.style.minWidth = Math.round(w * 0.75) + "px";
+    });
+  };
+  document.addEventListener("change", e => {
+    const s = e.target; if (!document.body.classList.contains("web") || !s.matches || !s.matches("#rtask select.lsel")) return;
+    for (let n = s.nextElementSibling, k = 0; n && k < 2; n = n.nextElementSibling, k++) if (n.className === "lvoll") { n.remove(); break; } else if (!n.classList.contains("lrich")) break;
+    if (!s.value || s.closest("table") || !matchMedia("(max-width: 860px)").matches) return;
+    const c = document.createElement("canvas").getContext("2d"), t = s.options[s.selectedIndex].text; c.font = getComputedStyle(s).font;
+    if (c.measureText(t).width + 40 <= s.clientWidth) return;
+    const v = document.createElement("small"); v.className = "lvoll"; v.textContent = t; s.after(v);
+  });
+  new MutationObserver(lesbar).observe(document.documentElement, { childList: true, subtree: true });
 })();
