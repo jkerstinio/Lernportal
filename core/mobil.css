@@ -24,6 +24,7 @@
   body.web.mauf nav.side li > a { box-sizing: border-box; min-height: 42px; padding-block: 4px; margin: 0; }
   body.web.mauf nav.side .gnav li.sub > a { padding-left: 14px; line-height: 1.25; }
   body.web.mauf nav.side .grp { margin-top: 10px; }
+  body.web.mauf nav.side .grp > .ver { display: inline; float: right; }
   body.web.mauf .mnav a.active { color: var(--muted); }
   body.web nav.side .sync .sbtns > * { margin: 0; }
 

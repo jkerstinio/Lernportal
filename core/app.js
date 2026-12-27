@@ -47,11 +47,15 @@
       const act = cur.fach === b.id && cur.parts[0] === "rechnen";
       return `<li class="sub"><a href="${pl.ueben}" class="${act ? "active" : ""}"><span class="fdot" style="background:${U.fachFarbe(b.id)}"></span><span>${esc(fachKurz(b))}</span></a></li>`; }).join("");
   }
+  const verHtml = () => U.neueFassung ? `<span class="ver neu" role="button" tabindex="0" title="Neue Version bereit (jetzt v${esc(U.version)})">Neu laden</span>` : `<span class="ver" title="Version des Portals">v${esc(U.version)}</span>`;
+  side.addEventListener("click", e => { if (e.target.closest(".ver.neu")) { e.preventDefault(); location.reload(); } });
+  side.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.closest(".ver.neu")) { e.preventDefault(); location.reload(); } });
+  U.zeigeFassung = () => renderSide();
   function renderSide() {
     const sem = C.currentSem(), nk = C.naechsteKlausur()[0], fs = C.faecherIn(sem);
-    let h = `<a class="brand" href="#/"><span class="logo">${esc(U.name()[0])}</span><span class="bwords"><span class="bt">${esc(U.name())}</span><span class="bs">${esc(C.semLabel(sem))}</span></span></a>
+    let h = `<a class="brand" href="#/"><span class="logo">${esc(U.name()[0])}</span><span class="bwords"><span class="bt">${esc(U.name())} ${verHtml()}</span><span class="bs">${esc(C.semLabel(sem))}</span></span></a>
       <ul class="gnav">${NAV.filter(([v]) => v !== "allgemein" || U.views.allgemein).map(([v, t, ic]) => `<li><a href="#/${v}" class="${!cur.fach && cur.view === v ? "active" : ""}">${U.icon(ic)}<span>${t}</span></a></li>` + (v === "dashboard" ? lernstandNav(fs) : v === "ueben" ? uebenNav(fs) : "")).join("")}</ul>
-      <div class="grp">Fächer</div><ul class="fachnav">`;
+      <div class="grp">Fächer${verHtml()}</div><ul class="fachnav">`;
     fs.forEach(b => { h += fachItem(b, cur.fach === b.id && !["lernstand", "klausur", "rechnen"].includes(cur.parts[0])); });
     if (!fs.length) h += `<li class="meta empty-note">Keine Belegung in diesem Semester. Unter „Studium“ anlegen.</li>`;
     if (cur.fach && !fs.some(b => b.id === cur.fach)) { const b = C.belegung(cur.fach); if (b) h += `<li class="grp">${esc(C.semLabel(b.semester))}</li>` + fachItem(b, true); }

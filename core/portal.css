@@ -43,6 +43,9 @@ nav.side { padding: 18px 14px 14px; display: flex; flex-direction: column; gap: 
 .logo { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: linear-gradient(135deg, var(--accent), #6f5df0); color: #fff; font-weight: 800; font-size: 1.1rem; box-shadow: 0 4px 14px -4px color-mix(in srgb, var(--accent) 70%, transparent); }
 .bwords { display: grid; line-height: 1.2; min-width: 0; }
 .bt { font-weight: 700; font-size: 1.05rem; letter-spacing: -0.01em; }
+.ver { font-size: 0.7rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ver.neu { padding: 2px 8px; border-radius: 999px; background: var(--accent); color: #fff; cursor: pointer; }
+.grp > .ver { display: none; }
 .bs { font-size: 0.75rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sidesearch { display: flex; align-items: center; gap: 8px; margin: 0 2px 12px; padding: 0 12px; height: 38px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); color: var(--muted); }
 .sidesearch:focus-within { border-color: var(--accent); background: var(--panel); }

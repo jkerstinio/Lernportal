@@ -66,6 +66,13 @@
     mobilNavigation();
   })().catch(e => { const f = $("#fehler"); f.style.display = "block"; f.textContent += e.message + "\n"; });
 
-  if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("sw.js").catch(() => {});
+  if ("serviceWorker" in navigator && window.isSecureContext) {
+    const sw = navigator.serviceWorker; let vorher = !!sw.controller;
+    sw.addEventListener("controllerchange", () => { if (vorher) { U.neueFassung = true; if (U.zeigeFassung) U.zeigeFassung(); } vorher = true; });
+    sw.register("sw.js").then(r => {
+      const suchen = () => { if (!document.hidden) r.update().catch(() => {}); };
+      document.addEventListener("visibilitychange", suchen); setInterval(suchen, 30 * 60e3);
+    }).catch(() => {});
+  }
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 })();
