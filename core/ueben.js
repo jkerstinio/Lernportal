@@ -20,6 +20,7 @@
     const days = Math.round((dayStart(due) - dayStart(now)) / 864e5);
     return days <= 0 ? "heute später" : days === 1 ? "morgen" : "in " + days + " Tagen";
   }
+  const RUECKSTAND = 30;   // ab mehr fälligen Typen haben Wiederholungen Vorrang
   const dueFrom = (now, tage) => tage === 0 ? now + NOCHMAL : dayStart(now) + tage * 864e5;
   const tageText = n => n + (n === 1 ? " Tag" : " Tage");
   function plan(ivl, f, art, her) {
@@ -328,7 +329,8 @@
       const ex = new Set(T.recent.slice(-2));
       const frisch = l => { const f = l.filter(x => !ex.has(x.d.id)); return f.length ? f : l; };
       const rec = dayRec(lerntag(now));
-      const pNeu = !neu.length ? 0 : !due.length ? 1 : rec.nw >= 12 ? 0.15 : 0.5;
+      const stau = due.length > RUECKSTAND ? (rec.n + 1 >= 4 * (rec.nw + 1) ? 1 : 0) : 0.5;
+      const pNeu = !neu.length ? 0 : !due.length ? 1 : rec.nw >= 12 ? 0.15 : stau;
       let x, grund;
       if (Math.random() < pNeu) {
         const L = frisch(neu), top = Math.max(...L.map(y => y.d.lektion)), w = L.map(y => (y.d.lektion === top ? 3 : 1));   // neue Typen bevorzugt aus der aktuellen Lektion
