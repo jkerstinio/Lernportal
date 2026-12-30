@@ -1,7 +1,7 @@
 (function () {
   "use strict";
   const U = (window.UNI = window.UNI || {});
-  U.version = "2.1.0";           // steht oben neben dem Namen; bei jedem Hochladen erhöhen (Fehler: letzte Stelle, Neues: mittlere)
+  U.version = "2.1.1";           // steht oben neben dem Namen; bei jedem Hochladen erhöhen (Fehler: letzte Stelle, Neues: mittlere)
   U.faecher = U.faecher || {};   // Fach-Daten je Belegung-ID, z. B. "<modul>@<semester>"
   U.plugins = U.plugins || {};   // Fach-Plugins (Darstellung eigener Lerninhalte)
   U.views = U.views || {};       // Kern-Ansichten
