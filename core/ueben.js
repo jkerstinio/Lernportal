@@ -350,13 +350,15 @@
       return { def: x.d, grund };
     };
 
+    function wertung(def, h, ok, sek) {
+      const oks = h.filter(x => x[0] === 1).map(x => x[1]);
+      const med = oks.length >= 3 ? median(oks) : (def.typ === "automat" ? 240 : 90);
+      return { med, art: !ok ? "falsch" : !lang(def) && sek > Math.max(2 * med, 45) ? "langsam" : "gut" };
+    }
     ctl.attempt = function (def, res) {
       const now = clock.now(), day = lerntag(now), sek = res.sek == null ? ctl.taskSek() : res.sek;
       const alt = state(def, res), s = alt || { ivl: 0, f: FAKTOR, due: 0, h: [] };
-      const oks = s.h.filter(x => x[0] === 1).map(x => x[1]);
-      const med = oks.length >= 3 ? median(oks) : (def.typ === "automat" ? 240 : 90);
-      const langsam = res.ok && !lang(def) && sek > Math.max(2 * med, 45);
-      const art = !res.ok ? "falsch" : langsam ? "langsam" : "gut";
+      const { art, med } = wertung(def, s.h, res.ok, sek);
       const letzter = s.h.length ? s.h[s.h.length - 1][2] : 0, her = letzter ? Math.max(0, Math.round((dayStart(now) - dayStart(letzter)) / 864e5)) : s.ivl;
       const p = plan(s.ivl, s.f, art, her);
       s.ivl = p.ivl; s.f = Math.round(p.f * 100) / 100; s.due = faelligAb(def, now, s.ivl);
@@ -384,7 +386,31 @@
       const faellig = s.due <= now;
       return { ivl: s.ivl, kl: ctl.klasse(d), med, label: faellig ? "fällig" : inText(s.due, now), cls: faellig ? "faellig" : "", due: s.due, h: s.h };
     };
-    ctl.klasse = d => { const s = state(d); return !s ? 0 : s.ivl < 1 ? 1 : s.ivl < REIF ? 2 : 3; };
+    const klasseVon = ivl => ivl < 1 ? 1 : ivl < REIF ? 2 : 3;
+    ctl.klasse = d => { const s = state(d); return s ? klasseVon(s.ivl) : 0; };
+    ctl.verlauf = function (typen) {
+      const heute = lerntag(clock.now()), proTyp = {}, wechsel = {}, c = [0, 0, 0, 0];
+      allDays().forEach(tag => { const ty = dayRec(tag).ty; Object.keys(ty).forEach(k => { (proTyp[k] = proTyp[k] || []).push([tag, ty[k][0], ty[k][1]]); }); });
+      typen.forEach(d => {
+        const s = state(d); if (!s) { c[0]++; return; }
+        if (!s.h.length) { c[klasseVon(s.ivl)]++; return; }
+        const erst = lerntag(s.h[0][2]), tage = proTyp[d.id] || [], v = [];
+        tage.filter(x => x[0] < erst).forEach(([tag, n, ok]) => { const t0 = new Date(tag + "T12:00:00").getTime(); for (let i = 0; i < n; i++) v.push([i >= n - ok ? 1 : 0, 0, t0 + i]); });
+        s.h.forEach(x => v.push(x));
+        const summe = i => tage.reduce((a, x) => a + x[i], 0), vorN = ctl.versuche(d).n - Math.max(summe(1), v.length), q = vorN > 0 ? (ctl.versuche(d).ok - summe(2)) / vorN : 0;
+        let ivl = vorN > 0 ? (q >= 0.95 ? 2 : q >= 0.75 ? 1 : 0) : 0, f = FAKTOR, kl = vorN > 0 ? klasseVon(ivl) : 0; c[kl]++;
+        v.forEach((x, i) => {
+          const h = v.slice(Math.max(0, i - 15), i), her = i ? Math.max(0, Math.round((dayStart(x[2]) - dayStart(v[i - 1][2])) / 864e5)) : ivl;
+          const p = plan(ivl, f, wertung(d, h, x[0] === 1, x[1]).art, her); ivl = p.ivl; f = p.f;
+          const neu = klasseVon(i === v.length - 1 ? s.ivl : ivl);
+          if (neu !== kl) { let tag = lerntag(x[2]); if (tag > heute) tag = heute; (wechsel[tag] = wechsel[tag] || []).push([kl, neu]); kl = neu; }
+        });
+      });
+      const erster = Object.keys(wechsel).sort()[0], mind = C.addDays(heute, -13), out = [];
+      let tag = erster && C.addDays(erster, -1) < mind ? C.addDays(erster, -1) : mind;
+      for (; tag <= heute; tag = C.addDays(tag, 1)) { (wechsel[tag] || []).forEach(([a, b]) => { c[a]--; c[b]++; }); out.push({ tag, c: c.slice(), neu: !!wechsel[tag] }); }
+      return out;
+    };
     ctl.sicherheit = d => { const s = state(d); return s ? 0.25 + 0.75 * Math.min(1, s.ivl / REIF) : 0; };
     const finger = () => matchMedia("(pointer: coarse)").matches, schmal = () => matchMedia("(max-width: 860px)").matches;
     const hin = el => window.scrollTo({ top: Math.max(0, window.scrollY + el.getBoundingClientRect().top - 12), behavior: "smooth" });
@@ -407,6 +433,33 @@
     ctl.tagebuchAlle = () => allDays().forEach(tagebuch);   // nach einem Import: Tagebucheinträge aus den Tagesdaten nachziehen
     ctl.summary = () => Object.assign(counts(), { ms: heuteMs(), ziel: cfg().ziel });
 
+    function verlaufHtml(P, KL) {
+      const V = ctl.verlauf(P), N = P.length; if (!N || !V.some(x => x.neu)) return "";
+      const seite = document.querySelector("main"), W = Math.max(320, Math.min(1760, ((seite && seite.clientWidth) || 1500) - (schmal() ? 64 : 110))), eng = W < 600,   // etwa 1:1 zur Karte, damit die Schrift lesbar bleibt
+        H = eng ? 210 : 250, m = { l: eng ? 30 : 38, r: 8, t: 8, b: 24 }, iw = W - m.l - m.r, ih = H - m.t - m.b, bw = iw / V.length;
+      const y = v => m.t + ih - v / N * ih, x = i => m.l + i * bw, r1 = v => Math.round(v * 10) / 10, step = U.charts.scale(N).step;
+      let g = "", unten = V.map(() => 0);
+      [3, 2, 1, 0].forEach(k => {
+        const oben = V.map((t, i) => unten[i] + t.c[k]); let p = "";
+        oben.forEach((o, i) => { p += `${i ? "L" : "M"}${r1(x(i))} ${r1(y(o))}L${r1(x(i + 1))} ${r1(y(o))}`; });
+        for (let i = V.length - 1; i >= 0; i--) p += `L${r1(x(i + 1))} ${r1(y(unten[i]))}L${r1(x(i))} ${r1(y(unten[i]))}`;
+        if (V.some(t => t.c[k])) g += `<path d="${p}Z" style="fill:${KL[k][1]}"/>`;
+        unten = oben;
+      });
+      for (let v = 0; v <= N; v += step) g += `<line class="gl" x1="${m.l}" x2="${W - m.r}" y1="${r1(y(v))}" y2="${r1(y(v))}" style="opacity:.45"/><text class="ax" x="${m.l - 6}" y="${r1(y(v)) + 4}" text-anchor="end">${v}</text>`;
+      const jede = Math.ceil(V.length / (eng ? 6 : 14));
+      V.forEach((t, i) => {
+        if ((V.length - 1 - i) % jede === 0 && x(i) + bw / 2 > m.l + 14) g += `<text class="ax" x="${r1(Math.min(x(i) + bw / 2, W - 18))}" y="${H - 6}" text-anchor="middle">${dm(t.tag)}</text>`;
+        const tip = `<strong>${esc(C.fmtDay(t.tag))}</strong><br>` + [3, 2, 1, 0].map(k => `<span style="color:var(--muted)">${esc(KL[k][0])}</span> ${t.c[k]}`).join("<br>");
+        g += `<rect class="vtag" x="${r1(x(i))}" y="${m.t}" width="${r1(bw)}" height="${ih}" data-tip="${esc(tip)}"/>`;
+      });
+      const fest = t => t.c[2] + t.c[3], jetzt = V[V.length - 1], vor = V[V.length - 8], diff = fest(jetzt) - fest(vor);
+      const rows = V.filter(t => t.neu).reverse().map(t => [C.fmtDate(t.tag), t.c[0], t.c[1], t.c[2], t.c[3]]);
+      return `<h3 style="margin-top:22px">Verlauf<span class="cnt">Jung oder sitzt: ${fest(jetzt)} von ${N} (${diff > 0 ? "+" : diff < 0 ? "−" : "±"}${Math.abs(diff)} in 7 Tagen)</span></h3>
+        <div class="chart"><svg viewBox="0 0 ${W} ${H}"${eng ? ' style="max-width:560px;min-width:0"' : ""} role="img" aria-label="Verlauf: wie fest die Aufgabentypen sitzen">${g}</svg></div>
+        <p class="meta">Je mehr Violett und je dunkler, desto fester. Gezählt sind alle heute freigeschalteten Typen, nachgerechnet aus deinen Versuchen.</p>
+        ${U.charts.tableView(["Datum"].concat(KL.map(k => k[0])), rows)}`;
+    }
     ctl.analyseHtml = function () {
       const CH = U.charts, t = lerntag(clock.now());
       const days = Array.from({ length: 14 }, (_, i) => C.addDays(t, -13 + i));
@@ -426,7 +479,8 @@
         ${CH.legend(KL.map((k, i) => ({ name: k[0] + ": " + gesamt[i], color: k[1] })))}
         <div style="margin:8px 0 14px">${bar(gesamt)}</div>
         ${lekN.map(n => { const L = P.filter(d => d.lektion === n); return `<div style="display:grid;grid-template-columns:90px 1fr 120px;gap:12px;align-items:center;margin:6px 0"><span class="meta">Lektion ${n}</span>${bar(cnt(L))}<span class="meta">${cnt(L)[3]} von ${L.length} sitzen</span></div>`; }).join("")}
-        <p class="meta">Ein Typ „sitzt“, wenn sein Abstand mindestens 21 Tage beträgt, genau wie eine reife Karte in Anki. Immer richtig heißt: etwa an Tag 0, 1, 4, 12 und 32, dann sitzt er.</p></div>`;
+        <p class="meta">Ein Typ „sitzt“, wenn sein Abstand mindestens 21 Tage beträgt, genau wie eine reife Karte in Anki. Immer richtig heißt: etwa an Tag 0, 1, 4, 12 und 32, dann sitzt er.</p>
+        ${verlaufHtml(P, KL)}</div>`;
       const d0 = dayStart(now0), prog = Array.from({ length: 7 }, (_, i) => ({ label: i === 0 ? "heute" : i === 1 ? "morgen" : dm(C.addDays(t, i)), tipTitle: i === 0 ? "heute (mit Überfälligem)" : C.fmtDay(C.addDays(t, i)),
         parts: [{ name: "Typen fällig", color: "var(--series-3)", v: P.filter(d => { const s = state(d); return s && (i === 0 ? s.due < d0 + 864e5 : s.due >= d0 + i * 864e5 && s.due < d0 + (i + 1) * 864e5); }).length }] }));
       const progHtml = `<div class="rcard"><h3>Was kommt in den nächsten 7 Tagen?<span class="cnt">fällige Aufgabentypen (+ ${gesamt[0]} neue)</span></h3><div class="chart">${CH.stacked(prog, 760, 180, "Typen", v => String(Math.round(v)))}</div></div>`;

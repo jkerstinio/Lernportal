@@ -570,3 +570,5 @@ main:has(.uebenpage) .us-title { font-size: 1.05rem; }
   body.navzu .webbar { margin-left: 0; }
 }
 @media screen and (min-width: 861px) and (min-height: 480px) { .sidefoot { position: sticky; bottom: 0; background: var(--panel); } }
+.chart .vtag { fill: transparent; }
+.chart .vtag:hover { fill: color-mix(in srgb, var(--text) 16%, transparent); }
