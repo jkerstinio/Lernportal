@@ -561,3 +561,12 @@ main:has(.uebenpage) .us-title { font-size: 1.05rem; }
   :is(.rcard, .panel):has(> .ktab), .tblview[open] { overflow-x: auto; }
 }
 @media (min-width: 861px) and (max-width: 1450px) { .ktab:not(.dm) :is(th, td):is(:nth-child(5), :nth-child(6)) { display: none; } }
+@media screen and (min-width: 861px) {
+  nav.side { position: fixed; top: 0; bottom: 0; left: 0; align-self: stretch; width: 272px; height: auto; padding-bottom: 0; z-index: 50; }
+  .layout > main { grid-column: 2; }
+  .webbar { margin-left: 272px; }
+  .sidefoot { padding-bottom: 14px; }
+  body.navzu .layout > main { grid-column: 1; }
+  body.navzu .webbar { margin-left: 0; }
+}
+@media screen and (min-width: 861px) and (min-height: 480px) { .sidefoot { position: sticky; bottom: 0; background: var(--panel); } }
