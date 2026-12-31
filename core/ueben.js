@@ -226,14 +226,27 @@
     function ankiFest() {
       let A = null; try { A = U.fach(id).anki; } catch (e) {}
       if (!A || !A.karten) return "";
-      const ks = Object.values(A.karten).filter(k => !k.pausiert), c = [0, 0, 0, 0];
-      ks.forEach(k => { c[k.typ === 0 ? 0 : (k.typ === 1 || k.typ === 3) ? 1 : k.ivl >= 21 ? 3 : 2]++; });
+      const ks = Object.values(A.karten).filter(k => !k.pausiert), c = zaehle(ks, kartenKlasse);
       const KA = [["Neu", "var(--line)"], ["Lernt", "#c4b5fd"], ["Jung (< 21 Tage)", "#8b5cf6"], ["Reif (ab 21 Tagen)", "#4c1d95"]], n = ks.length || 1;
       const st = (A.stand || "").replace(/^(\d+)-(\d+)-(\d+) (.*)$/, "$3.$2. $4");
       return `<section class="rcard" style="grid-column:1/-1"><h3>Anki: Wie fest sitzen die Karten?<span class="cnt">${ks.length} Karten · Stand ${esc(st)} (Sync: tools/anki_sync.bat)</span></h3>
         <div style="display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--line);margin:4px 0 8px">${c.map((v, i) => v ? `<i style="width:${100 * v / n}%;background:${KA[i][1]}" title="${KA[i][0]}: ${v}"></i>` : "").join("")}</div>
-        <div style="display:flex;flex-wrap:wrap;gap:6px 22px;font-size:0.82rem">${KA.map((k, i) => `<span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${k[1]};margin-right:6px"></i>${k[0]}: <strong>${c[i]}</strong></span>`).join("")}</div></section>`;
+        <div style="display:flex;flex-wrap:wrap;gap:6px 22px;font-size:0.82rem">${KA.map((k, i) => `<span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${k[1]};margin-right:6px"></i>${k[0]}: <strong>${c[i]}</strong></span>`).join("")}</div>
+        ${verlaufHtml(ankiVerlauf(A.verlauf || []), KA, "reif", "Oben kommt Grau dazu, wenn neue Karten angelegt werden. Pausierte Karten zählen nicht.")}</section>`;
     }
+    const zaehle = (liste, klasse) => { const c = [0, 0, 0, 0]; liste.forEach(x => { c[klasse(x)]++; }); return c; };
+    const kartenKlasse = k => k.typ === 0 ? 0 : k.typ === 1 || k.typ === 3 ? 1 : k.ivl >= REIF ? 3 : 2;
+    function ankiVerlauf(z) {
+      const heute = lerntag(clock.now()), mind = C.addDays(heute, -13), out = []; if (!z.length) return out;
+      const m = new Map(z.map(x => [x[0], x.slice(1)])), vor = C.addDays(z[0][0], -1); let c = [0, 0, 0, 0];
+      for (let tag = vor < mind ? vor : mind; tag <= heute; tag = C.addDays(tag, 1)) { c = m.get(tag) || c; out.push({ tag, c: c.slice(), neu: m.has(tag) }); }
+      return out;
+    }
+    ctl.stand = function (A) {
+      const je = (liste, l, klasse) => { const o = {}; liste.forEach(x => { const n = l(x) || 0; (o[n] = o[n] || []).push(x); }); Object.keys(o).forEach(n => { o[n] = zaehle(o[n], klasse); }); return o; };
+      const ks = A && A.karten ? Object.values(A.karten).filter(k => !k.pausiert) : [];
+      return { aufgaben: je(types(), d => d.lektion, ctl.klasse), karten: je(ks, k => k.l, kartenKlasse), kartenStand: ks.length ? A.stand || "" : "" };
+    };
     function railInner() {
       const q = queue();
       const show = q.due.map(x => ({ d: x.d, l: "fällig", cls: "faellig" })).concat(q.neu.map(x => ({ d: x.d, l: "neu", cls: "neu" }))).slice(0, 7);
@@ -433,8 +446,8 @@
     ctl.tagebuchAlle = () => allDays().forEach(tagebuch);   // nach einem Import: Tagebucheinträge aus den Tagesdaten nachziehen
     ctl.summary = () => Object.assign(counts(), { ms: heuteMs(), ziel: cfg().ziel });
 
-    function verlaufHtml(P, KL) {
-      const V = ctl.verlauf(P), N = P.length; if (!N || !V.some(x => x.neu)) return "";
+    function verlaufHtml(V, KL, fertig, hinweis) {
+      const summe = t => t.c.reduce((a, b) => a + b, 0), N = Math.max(0, ...V.map(summe)); if (!N || V.length < 8 || !V.some(x => x.neu)) return "";
       const seite = document.querySelector("main"), W = Math.max(320, Math.min(1760, ((seite && seite.clientWidth) || 1500) - (schmal() ? 64 : 110))), eng = W < 600,   // etwa 1:1 zur Karte, damit die Schrift lesbar bleibt
         H = eng ? 210 : 250, m = { l: eng ? 30 : 38, r: 8, t: 8, b: 24 }, iw = W - m.l - m.r, ih = H - m.t - m.b, bw = iw / V.length;
       const y = v => m.t + ih - v / N * ih, x = i => m.l + i * bw, r1 = v => Math.round(v * 10) / 10, step = U.charts.scale(N).step;
@@ -455,9 +468,9 @@
       });
       const fest = t => t.c[2] + t.c[3], jetzt = V[V.length - 1], vor = V[V.length - 8], diff = fest(jetzt) - fest(vor);
       const rows = V.filter(t => t.neu).reverse().map(t => [C.fmtDate(t.tag), t.c[0], t.c[1], t.c[2], t.c[3]]);
-      return `<h3 style="margin-top:22px">Verlauf<span class="cnt">Jung oder sitzt: ${fest(jetzt)} von ${N} (${diff > 0 ? "+" : diff < 0 ? "−" : "±"}${Math.abs(diff)} in 7 Tagen)</span></h3>
-        <div class="chart"><svg viewBox="0 0 ${W} ${H}"${eng ? ' style="max-width:560px;min-width:0"' : ""} role="img" aria-label="Verlauf: wie fest die Aufgabentypen sitzen">${g}</svg></div>
-        <p class="meta">Je mehr Violett und je dunkler, desto fester. Gezählt sind alle heute freigeschalteten Typen, nachgerechnet aus deinen Versuchen.</p>
+      return `<h3 style="margin-top:22px">Verlauf<span class="cnt">Jung oder ${fertig}: ${fest(jetzt)} von ${summe(jetzt)} (${diff > 0 ? "+" : diff < 0 ? "−" : "±"}${Math.abs(diff)} in 7 Tagen)</span></h3>
+        <div class="chart"><svg viewBox="0 0 ${W} ${H}"${eng ? ' style="max-width:560px;min-width:0"' : ""} role="img" aria-label="Verlauf: neu, lernt, jung, ${fertig}">${g}</svg></div>
+        <p class="meta">Je mehr Violett und je dunkler, desto fester. ${hinweis}</p>
         ${U.charts.tableView(["Datum"].concat(KL.map(k => k[0])), rows)}`;
     }
     ctl.analyseHtml = function () {
@@ -480,7 +493,7 @@
         <div style="margin:8px 0 14px">${bar(gesamt)}</div>
         ${lekN.map(n => { const L = P.filter(d => d.lektion === n); return `<div style="display:grid;grid-template-columns:90px 1fr 120px;gap:12px;align-items:center;margin:6px 0"><span class="meta">Lektion ${n}</span>${bar(cnt(L))}<span class="meta">${cnt(L)[3]} von ${L.length} sitzen</span></div>`; }).join("")}
         <p class="meta">Ein Typ „sitzt“, wenn sein Abstand mindestens 21 Tage beträgt, genau wie eine reife Karte in Anki. Immer richtig heißt: etwa an Tag 0, 1, 4, 12 und 32, dann sitzt er.</p>
-        ${verlaufHtml(P, KL)}</div>`;
+        ${verlaufHtml(ctl.verlauf(P), KL, "sitzt", "Gezählt sind alle heute freigeschalteten Typen, nachgerechnet aus deinen Versuchen.")}</div>`;
       const d0 = dayStart(now0), prog = Array.from({ length: 7 }, (_, i) => ({ label: i === 0 ? "heute" : i === 1 ? "morgen" : dm(C.addDays(t, i)), tipTitle: i === 0 ? "heute (mit Überfälligem)" : C.fmtDay(C.addDays(t, i)),
         parts: [{ name: "Typen fällig", color: "var(--series-3)", v: P.filter(d => { const s = state(d); return s && (i === 0 ? s.due < d0 + 864e5 : s.due >= d0 + i * 864e5 && s.due < d0 + (i + 1) * 864e5); }).length }] }));
       const progHtml = `<div class="rcard"><h3>Was kommt in den nächsten 7 Tagen?<span class="cnt">fällige Aufgabentypen (+ ${gesamt[0]} neue)</span></h3><div class="chart">${CH.stacked(prog, 760, 180, "Typen", v => String(Math.round(v)))}</div></div>`;

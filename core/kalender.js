@@ -14,11 +14,13 @@
   let cache = J(LS.get(CACHE), null);
   if (!cache || cache.kal !== cfg().kalender) cache = null;      // cfg kommt erst mit dem Paket, siehe start()
 
+  const istStand = k => k.startsWith("stand:");      // Tagesstand, keine gelernte Zeit: zählt nirgends mit
   const zeile = (d, re) => { const m = re.exec(d); return m ? m[1].trim() : null; };
   function lies(e) {
     const ganz = !e.start.dateTime, s = ganz ? e.start.date : Date.parse(e.start.dateTime), en = ganz ? e.end.date : Date.parse(e.end.dateTime);
     const d = (e.description || "").replace(/<br\s*\/?>/gi, "\n").replace(/&nbsp;/g, " ");
     const o = { t: e.summary || "", s, e: en, g: ganz ? 1 : 0 };
+    if (d.startsWith("[Stand]")) { o.k = zeile(d, /^id:\s*(\S+)\s*$/m) || undefined; o.m = 0; return o; }
     if (!d.startsWith("[Ist]")) return o;
     o.k = zeile(d, /^id:\s*(\S+)\s*$/m); if (!o.k) return o;
     const m = /\((\d+), ([^)]+)\)\s*$/.exec(zeile(d, /^Fach:\s*(.+)$/m) || ""), dauer = zeile(d, /^Dauer:\s*(\d+)\s*Min/m);
@@ -51,7 +53,7 @@
   function uebernehmen() {
     if (!cache) return;
     const m = new Map();
-    Object.values(cache.ev).forEach(o => { if (o.k) m.set(o.k, { d: o.g ? o.s : lokal(o.s).slice(0, 10), b: o.b, min: o.m, q: o.k.split(":")[0], id: o.k, von: o.g ? null : lokal(o.s), bis: o.g ? null : lokal(o.e), w: o.t.split(" · ").slice(1).join(" · ") || o.t }); });
+    Object.values(cache.ev).forEach(o => { if (o.k && !istStand(o.k)) m.set(o.k, { d: o.g ? o.s : lokal(o.s).slice(0, 10), b: o.b, min: o.m, q: o.k.split(":")[0], id: o.k, von: o.g ? null : lokal(o.s), bis: o.g ? null : lokal(o.e), w: o.t.split(" · ").slice(1).join(" · ") || o.t }); });
     U.kalenderIst = Array.from(m.values()).sort((x, y) => (x.von || x.d).localeCompare(y.von || y.d));
     if (ab()) { const b = U.kalenderIstBis || {}; U.kalenderIstBis = { ...b, tracker: !b.tracker || new Date(b.tracker).getTime() > ab() ? lokal(ab()) : b.tracker }; }
   }
@@ -94,10 +96,33 @@
     });
     return { termine: out, vorhanden, uebTage };
   };
+  let start = Date.now();                             // Start des Tages auf diesem Gerät; Tab über Nacht offen: erste Eingabe am neuen Tag
+  ["pointerdown", "keydown"].forEach(a => document.addEventListener(a, () => { if (lerntag(start) !== lerntag(Date.now())) { start = Date.now(); W.geplant(); } }, true));
+  async function ankiFrisch() {                       // neu geladene Pakete gelten sonst erst nach dem Neuladen der Seite
+    const o = {};
+    (await W.pakete() || []).filter(p => /anki_stand\.js$/.test(p.p)).forEach(p => { const m = /\.fach\(("[^"]+")\)\.anki = ([\s\S]*?);\s*$/.exec(p.t); if (m) o[J(m[1], "")] = J(m[2], null); });
+    return o;
+  }
+  async function standTermin() {
+    const tag = lerntag(start), k = "stand:" + tag;
+    if (tag !== lerntag(Date.now()) || (cache.geloescht || []).includes(k) || Object.values(cache.ev).some(o => o.k === k)) return null;
+    const A = await ankiFrisch(), titel = [], text = [], werte = {}, plus = o => Object.values(o).reduce((a, c) => a.map((x, i) => x + c[i]), [0, 0, 0, 0]);
+    Object.entries((U.ueben || {}).byId || {}).forEach(([id, ue]) => {
+      const st = ue.stand(A[id] || (U.faecher[id] || {}).anki), a = plus(st.aufgaben), c = plus(st.karten), ges = x => x.reduce((p, q) => p + q, 0), [kz, name] = fach(id), kurz = [];
+      const block = (was, o, s, ende, zusatz) => { text.push(`${kz} · ${was}: ${s[2] + s[3]} von ${ges(s)} fest${zusatz}`, `  ${s[3]} ${ende}, ${s[2]} jung, ${s[1]} lernen, ${s[0]} neu`);
+        Object.keys(o).sort((x, y) => x - y).forEach(l => text.push(`  Lektion ${+l || "–"}: ${o[l][3]} ${ende}, ${o[l][2]} jung, ${o[l][1]} lernen, ${o[l][0]} neu`)); };
+      if (ges(a)) { block("Aufgaben", st.aufgaben, a, "sitzen", ""); kurz.push(`${a[2] + a[3]}/${ges(a)}`); }
+      if (ges(c)) { block("Anki", st.karten, c, "reif", ` (Stand ${st.kartenStand.replace(/^(\d+)-(\d+)-(\d+)/, "$3.$2.$1")})`); kurz.push(`Anki ${c[2] + c[3]}/${ges(c)}`); }
+      if (kurz.length) { titel.push(kz + " " + kurz.join(", ")); werte[id] = { a: st.aufgaben, k: st.karten, ks: st.kartenStand }; }
+    });
+    if (!titel.length) return null;
+    const s = sek(start);
+    return { k, t: "📊 Stand · " + titel.join(" · "), s, e: s, m: 0, text: `[Stand] Erster Start des Tages\n${text.join("\n")}\nfest = Abstand ab 1 Tag, sitzen/reif = ab 21 Tagen\nDauer: 0 Min\nwerte: ${JSON.stringify(werte)}\nid: ${k}` };
+  }
   async function gid(k) { return "uni" + Array.from(new Uint8Array(await crypto.subtle.digest("SHA-1", new TextEncoder().encode(k))), x => x.toString(16).padStart(2, "0")).join(""); }
-  const koerper = (o, g) => ({ ...(g ? { id: g } : {}), summary: o.t, colorId: "10", reminders: { useDefault: false },
+  const koerper = (o, g) => ({ ...(g ? { id: g } : {}), summary: o.t, colorId: o.text ? "8" : "10", ...(o.text ? { transparency: "transparent" } : {}), reminders: { useDefault: false },
     start: { dateTime: new Date(o.s).toISOString(), timeZone: "Europe/Berlin" }, end: { dateTime: new Date(o.e).toISOString(), timeZone: "Europe/Berlin" },
-    description: `[Ist] Quelle: ${o.quelle}\nFach: ${o.name}\nDauer: ${o.m} Min\nid: ${o.k}`, extendedProperties: { private: { uni: o.k, sig: sigVon(o) } } });
+    description: o.text || `[Ist] Quelle: ${o.quelle}\nFach: ${o.name}\nDauer: ${o.m} Min\nid: ${o.k}`, extendedProperties: { private: { uni: o.k, sig: sigVon(o) } } });
   const senden = async (methode, u, o, g) => (await W.api(u, { method: methode, headers: { "Content-Type": "application/json" }, body: JSON.stringify(koerper(o, g)) })).json();
   K.plan = seit => {
     const S = K.soll(seit), da = new Map(), tun = [], weg = new Set(J(fk().get("kal:weg"), []));
@@ -119,8 +144,8 @@
     return tun;
   };
   async function schreiben() {
-    let n = 0;
-    for (const [was, id, o] of K.plan()) {
+    let n = 0; const st = await standTermin();
+    for (const [was, id, o] of (st ? [["neu", null, st]] : []).concat(K.plan())) {
       if (was === "neu") {
         const g = await gid(o.k);
         try { cache.ev[g] = lies(await senden("POST", url(), o, g)); }
@@ -153,9 +178,9 @@
       `<li class="qlrow"><span class="qlt">${esc(o.t)}<small>${o.tag <= heute ? "heute" : C.fmtDay(o.tag)}${o.g ? "" : " · " + lokal(o.s).slice(11, 16) + "–" + lokal(o.e).slice(11, 16)}</small></span></li>`).join("")}</ul></section>`;
   };
   K.panel = () => {
-    const an = ab(), n = cache ? Object.values(cache.ev).filter(o => o.k).length : 0;
+    const an = ab(), n = cache ? Object.values(cache.ev).filter(o => o.k && !istStand(o.k)).length : 0;
     return `<section class="panel"><div class="ph"><h3>${U.icon("calendar", 18)}Google-Kalender</h3><span class="badge ${an ? "ja" : "nein"}">${an ? "liest und schreibt" : cache ? "liest" : "nicht verbunden"}</span></div>
-      <p>${cache ? n + " Ist-Termine geladen, das Dashboard rechnet damit." : "Noch keine Termine geladen."} ${an ? "Tracker- und Übungszeit wird seit " + esc(new Date(an).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" })) + " automatisch eingetragen." : "Das Portal trägt noch nichts ein."}</p>
+      <p>${cache ? n + " Ist-Termine geladen, das Dashboard rechnet damit." : "Noch keine Termine geladen."} ${an ? "Tracker- und Übungszeit wird seit " + esc(new Date(an).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" })) + " automatisch eingetragen, dazu beim ersten Start des Tages dein Lernstand (0 Min)." : "Das Portal trägt noch nichts ein."}</p>
       ${K.msg ? `<p class="meta">${esc(K.msg)}</p>` : ""}<div class="fc-cta">${an ? `<button class="btn" type="button" data-kal="aus">Eintragen ausschalten</button>` : `<button class="btn primary" type="button" data-kal="an" ${cache ? "" : "disabled"}>Automatisch eintragen einschalten</button>`}<button class="btn" type="button" data-kal="probe" ${cache ? "" : "disabled"}>Probelauf</button></div><div id="kalProbe"></div></section>`;
   };
   document.addEventListener("click", e => {
